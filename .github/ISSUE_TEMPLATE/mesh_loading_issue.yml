@@ -1,0 +1,45 @@
+name: 🧩 Mesh Loading Issue
+description: Report problems with STL, DAE, or OBJ files not showing correctly
+labels: [mesh-issue, bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping us improve mesh rendering!
+        Please describe the issue in detail below.
+
+  - type: dropdown
+    id: file_type
+    attributes:
+      label: Mesh File Type
+      options:
+        - STL
+        - DAE
+        - OBJ
+        - Other
+    validations:
+      required: true
+
+  - type: input
+    id: model_name
+    attributes:
+      label: Model or Mesh Name
+      placeholder: "Example: wall_model or robot_base"
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Description of the Problem
+      placeholder: "Example: The STL file loads but doesn't appear in the map preview..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: App Log Output
+      description: Copy the log lines shown in the app (right panel → Status Log)
+      placeholder: "[14:23:01] Could not project mesh: wall_model.stl"
+      

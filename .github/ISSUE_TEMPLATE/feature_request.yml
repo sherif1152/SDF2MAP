@@ -1,0 +1,21 @@
+name: 💡 Feature request
+description: Suggest a new feature or improvement
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        We'd love to hear your ideas! Please describe your feature request below.
+  - type: input
+    id: title
+    attributes:
+      label: Feature title
+      placeholder: "Example: Add dark mode for map preview"
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: Explain what problem it solves or how it improves the app
+      placeholder: "When I use the app, I want to..."

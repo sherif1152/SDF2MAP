@@ -1,0 +1,113 @@
+name: Build Linux EXE (Nuitka)
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-linux:
+    runs-on: ubuntu-latest
+
+    container:
+      image: python:3.12-slim
+
+    steps:
+      - name: 🧾 Checkout repository
+        uses: actions/checkout@v4
+
+      - name: 🧩 Install system dependencies (for Qt & Nuitka)
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y \
+            build-essential patchelf clang \
+            libglib2.0-0 \
+            libx11-xcb1 libxcb1 libxcb-render0 libxcb-render-util0 \
+            libxcb-xinerama0 libxcb-cursor0 libxcb-randr0 libxcb-image0 \
+            libxcb-keysyms1 libxcb-icccm4 libxcb-shape0 \
+            libxkbcommon0 libxkbcommon-x11-0 \
+            libglu1-mesa xvfb
+
+      - name: 📦 Install Python dependencies (latest versions)
+        run: |
+          python3 -m pip install --upgrade pip wheel setuptools
+          pip install --upgrade --ignore-installed nuitka numpy pillow PyQt5 scipy pyyaml requests
+
+      - name: 🏗️ Build executable with Nuitka
+        run: |
+          mkdir -p dist
+          python3 -m nuitka \
+            --onefile \
+            --standalone \
+            --enable-plugin=pyqt5 \
+            --remove-output \
+            --clang \
+            --lto=yes \
+            --output-dir=dist \
+            --output-filename=sdf2map \
+            scripts/sdf2map.py
+          echo "✅ Nuitka build complete"
+
+      - name: 🔒 Set executable permissions
+        run: chmod +x dist/sdf2map
+
+      - name: 📝 Create installer script
+        run: |
+          cat > dist/install.sh << 'EOF'
+          #!/bin/bash
+          set -e
+
+          echo "🚀 Installing SDF2MAP..."
+
+          # Check if running as root
+          if [ "$EUID" -eq 0 ]; then
+            INSTALL_DIR="/usr/local/bin"
+            NEEDS_SUDO=false
+          else
+            INSTALL_DIR="$HOME/.local/bin"
+            NEEDS_SUDO=false
+            mkdir -p "$INSTALL_DIR"
+          fi
+
+          # Copy executable
+          SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+          
+          if [ "$NEEDS_SUDO" = true ]; then
+            sudo cp "$SCRIPT_DIR/sdf2map" "$INSTALL_DIR/sdf2map"
+            sudo chmod +x "$INSTALL_DIR/sdf2map"
+          else
+            cp "$SCRIPT_DIR/sdf2map" "$INSTALL_DIR/sdf2map"
+            chmod +x "$INSTALL_DIR/sdf2map"
+          fi
+
+          # Add to PATH if needed
+          if [[ ":$PATH:" != *":$INSTALL_DIR:"* ]]; then
+            echo ""
+            echo "⚠️  Add this to your ~/.bashrc or ~/.zshrc:"
+            echo "export PATH=\"\$PATH:$INSTALL_DIR\""
+            echo ""
+            echo "Then run: source ~/.bashrc (or source ~/.zshrc)"
+          fi
+
+          echo "✅ Installation complete!"
+          echo "   Run 'sdf2map' from anywhere to use the tool"
+          EOF
+          chmod +x dist/install.sh
+
+
+      - name: 📦 Create release archive
+        run: |
+          cd dist
+          tar -czf sdf2map-linux-x64.tar.gz sdf2map install.sh 
+          echo "✅ Archive created"
+
+      - name: 🚀 Upload build artifact to release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/sdf2map-linux-x64.tar.gz
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
